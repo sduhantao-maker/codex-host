@@ -157,7 +157,7 @@ import { WebHarnessPreferences } from "./harness-preferences.ts";
 import { createChHostClient } from "./ch-host-client.ts";
 import { RemoteSessions } from "./remote-sessions.ts";
 import { DesktopSshFiles } from "./desktop-ssh-files.ts";
-import { tryServeChGatewayOrUiCardAsset } from "./ch-client-gateway.ts";
+import { mayUseSuggestions, tryServeChGatewayOrUiCardAsset } from "./ch-client-gateway.ts";
 import { DshWebServices, type WebPluginRuntime } from "./dsh-web-services.ts";
 import { createOfficeEngine } from "./office-engine.ts";
 import { harnessIconStyles } from "./harness-icon-styles.ts";
@@ -1306,12 +1306,10 @@ const server = createWebServer((request, response) => {
       });
       return;
     }
+    const gate = { trust, hasAuth: auth !== undefined, requestAuth, safeMode: values["safe-mode"] };
     if (
       await tryServeChGatewayOrUiCardAsset(pathname, chHost, request, response, {
-        trust,
-        hasAuth: auth !== undefined,
-        requestAuth,
-        safeMode: values["safe-mode"],
+        ...gate,
         resolvePeerHost: (hostId) => peerManager.peerHost(hostId),
       })
     ) {
@@ -1419,6 +1417,7 @@ const server = createWebServer((request, response) => {
           },
           rpcAbort.signal,
           isLocalConnection(request),
+          mayUseSuggestions(request, gate),
         );
       } finally {
         response.off("close", abortRpc);
